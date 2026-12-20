@@ -29,3 +29,25 @@ impl super::WindowExt for tao::window::Window {
     }
   }
 }
+
+// The GTK3 `TauriWebviewContainer` that sizes child webviews (`unstable` feature) has no
+// GTK4 port yet. Without it, child webviews keep the bounds that they were given.
+use tao::dpi::LogicalSize;
+
+pub fn add_webview_container(
+  _window: &tao::window::Window,
+  _on_room: impl Fn(LogicalSize<f32>) + 'static,
+) -> Option<gtk4::Fixed> {
+  None
+}
+
+pub fn allocated_room(_widget: &impl IsA<gtk4::Widget>) -> Option<LogicalSize<f32>> {
+  None
+}
+
+pub fn room(
+  _window: &tao::window::Window,
+  _widget: &impl IsA<gtk4::Widget>,
+) -> Option<LogicalSize<f32>> {
+  None
+}
