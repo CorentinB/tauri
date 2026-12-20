@@ -47,6 +47,13 @@ use tao::platform::macos::{EventLoopWindowTargetExtMacOS, WindowBuilderExtMacOS}
   target_os = "openbsd"
 ))]
 use gtk4::prelude::Cast;
+#[cfg(any(
+  target_os = "linux",
+  target_os = "dragonfly",
+  target_os = "freebsd",
+  target_os = "netbsd",
+  target_os = "openbsd"
+))]
 use tao::platform::unix::{WindowBuilderExtUnix, WindowExtUnix};
 #[cfg(windows)]
 use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
@@ -1816,13 +1823,9 @@ impl<T: UserEvent> WebviewDispatch<T> for WryWebviewDispatcher<T> {
           .ok_or(Error::FailedToSendMessage)?;
         let webview = &webviews[index];
 
-        #[cfg(target_os = "macos")]
-        let reparent_result = {
-          use wry::WebViewExtMacOS;
-          webview.inner.reparent(new_parent_window.ns_window() as _)
-        };
-        #[cfg(windows)]
-        let reparent_result = { webview.inner.reparent(new_parent_window.hwnd()) };
+        // The GTK4 wry takes the parent window itself on macOS and Windows.
+        #[cfg(any(target_os = "macos", windows))]
+        let reparent_result = webview.inner.reparent(&*new_parent_window);
 
         #[cfg(any(
           target_os = "linux",
@@ -4668,7 +4671,9 @@ You may have it installed on another user account, but it is not available for t
           #[cfg(desktop)]
           wry::NewWindowResponse::Create {
             #[cfg(target_os = "macos")]
-            webview: wry::WebViewExtMacOS::webview(&*webview).as_super().into(),
+            webview: wry::WebViewHandle::from_wk_webview(
+              wry::WebViewExtMacOS::webview(&*webview).as_super().into(),
+            ),
             #[cfg(any(
               target_os = "linux",
               target_os = "dragonfly",
@@ -4678,7 +4683,7 @@ You may have it installed on another user account, but it is not available for t
             ))]
             webview: wry::WebViewHandle::from_webkit_webview(webview.webview()),
             #[cfg(windows)]
-            webview: webview.webview(),
+            webview: wry::WebViewHandle::from_core_webview2(webview.webview()),
           }
         }
         tauri_runtime::webview::NewWindowResponse::Deny => wry::NewWindowResponse::Deny,
